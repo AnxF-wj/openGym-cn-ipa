@@ -1,0 +1,192 @@
+name: Build iOS IPA
+
+# Builds an unsigned ipa from DuarteSantos8/openGym at a pinned commit, with this repo's overlay
+# applied on top (the calorie screen, the Chinese default, the animation fade).
+#
+# Why an overlay instead of a fork: the token this was set up with can push to this repository and
+# nothing else, so the upstream tree could not be forked or copied in. The build reads upstream at
+# an exact commit, so a rebuild is the same app every time, and `git log` here stays readable —
+# one commit is the whole patch.
+#
+# The result is unsigned on purpose. Signing binds the bundle to one Apple ID and one device list,
+# so the last step has to happen on your machine (Sideloadly / AltStore). See docs in README.md.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  UPSTREAM: DuarteSantos8/openGym
+  # Pinned. The overlay replaces whole files, so it is compiled against exactly this tree; bump
+  # this and re-run when upstream moves, then fix whatever the overlay no longer matches.
+  UPSTREAM_SHA: e4a68a94c42a3c17cbd560d66ce2e46a7048ab99
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch upstream at the pinned commit
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://codeload.github.com/${UPSTREAM}/tar.gz/${UPSTREAM_SHA}" -o upstream.tgz
+          mkdir -p src
+          tar xzf upstream.tgz -C src --strip-components=1
+          rm upstream.tgz
+          echo "upstream: $(find src -type f | wc -l) files"
+
+      - name: Apply the overlay
+        run: |
+          set -euo pipefail
+          cp -R overlay/. src/
+          # The two files that make this build the fork it is: fail here rather than ship a build
+          # that quietly ran upstream's screen set.
+          grep -q "FORK_DEFAULT_LANG" src/frontend/src/lib/default-lang.js
+          test -f src/frontend/src/views/Fuel.jsx
+          grep -q "Path=\"/fuel\"" src/frontend/src/App.jsx || grep -q '"/fuel"' src/frontend/src/App.jsx
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: CocoaPods
+        run: command -v pod >/dev/null || sudo gem install cocoapods --no-document
+
+      - name: Install dependencies
+        working-directory: src/frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Test the overlay
+        working-directory: src/frontend
+        run: |
+          npx vitest run \
+            src/views/Fuel.test.jsx \
+            src/components/Media.test.jsx \
+            src/components/Media.autoplay.test.jsx \
+            src/components/Media.clip-memory.test.jsx \
+            src/lib/default-lang.test.js \
+            src/lib/default-lang.effective.test.js \
+            src/components/TabBar.test.jsx
+
+      - name: Build the web app and sync it into the Xcode project
+        working-directory: src/frontend
+        run: |
+          set -uo pipefail
+          # cap sync runs pod install, which clones pods from GitHub: one dropped connection is not
+          # a broken build, so it gets three tries before we believe it.
+          for i in 1 2 3; do
+            if npm run build:mobile; then exit 0; fi
+            echo "::warning::build:mobile failed (attempt $i)"
+            sleep 30
+          done
+          exit 1
+
+      - name: Package check before Xcode
+        working-directory: src/frontend
+        run: |
+          set -euo pipefail
+          test -f ios/App/App/public/index.html
+          echo "bundles: $(find ios/App/App/public/assets -name '*.js' | wc -l) chunks"
+          # The screen has to be in the shipped app, not only in the source tree. The label is
+          # Chinese because this build defaults to Chinese. It is searched for across every chunk:
+          # Fuel is lazy-loaded and shares fuel-text.js with the Home card, so the string can land
+          # in a chunk other than index-*.js and a narrower grep would fail a good build.
+          if ! grep -rqs "还能吃" ios/App/App/public/assets; then
+            echo "::error::the calorie screen is missing from the bundle"
+            exit 1
+          fi
+          stills=$(find ios/App/App/public/exercise-media/still -type f 2>/dev/null | wc -l)
+          clips=$(find ios/App/App/public/exercise-media/clip -type f 2>/dev/null | wc -l)
+          echo "exercise media: $stills stills, $clips clips"
+          test "$stills" -gt 1000 || { echo "::error::the exercise stills were not staged"; exit 1; }
+          test "$clips" -gt 1000 || { echo "::error::the exercise animations were not staged"; exit 1; }
+
+      - name: Make the App scheme visible to xcodebuild
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          proj = 'src/frontend/ios/App/App.xcodeproj'
+          pbx = open(f'{proj}/project.pbxproj', encoding='utf-8').read()
+          m = re.search(r'([0-9A-Fa-f]{24}) /\* App \*/ = \{\s*isa = PBXNativeTarget;', pbx)
+          if not m:
+              raise SystemExit('the App target is not in project.pbxproj')
+          uuid = m.group(1)
+          ref = ('<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="%s" '
+                 'BuildableName="App.app" BlueprintName="App" ReferencedContainer="container:App.xcodeproj"/>' % uuid)
+          scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion="1640" version="1.7">
+            <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+              <BuildActionEntries>
+                <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                  {ref}
+                </BuildActionEntry>
+              </BuildActionEntries>
+            </BuildAction>
+            <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES"/>
+            <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
+              <BuildableProductRunnable runnableDebuggingMode="0">{ref}</BuildableProductRunnable>
+            </LaunchAction>
+            <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES"/>
+            <AnalyzeAction buildConfiguration="Debug"/>
+            <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+          </Scheme>
+          '''
+          os.makedirs(f'{proj}/xcshareddata/xcschemes', exist_ok=True)
+          open(f'{proj}/xcshareddata/xcschemes/App.xcscheme', 'w', encoding='utf-8').write(scheme)
+          print('scheme written for target', uuid)
+          PY
+          # informational: the schemes/workspaces this build can see
+          xcodebuild -workspace src/frontend/ios/App/App.xcworkspace -list 2>&1 | head -30 || true
+
+      - name: Archive, unsigned
+        working-directory: src/frontend/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
+            archive > build/archive.log 2>&1
+          rc=$?
+          tail -30 build/archive.log
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::archive failed ($rc)"
+            grep -n "error:" build/archive.log | head -20 || true
+            exit "$rc"
+          fi
+          test -d build/App.xcarchive/Products/Applications/App.app
+
+      - name: Zip the ipa
+        working-directory: src/frontend/ios/App
+        run: |
+          set -euo pipefail
+          cd build/App.xcarchive/Products/Applications
+          test -f App.app/App
+          test -f App.app/Info.plist
+          test -f App.app/public/index.html
+          # The exercise animations stay in the package: upstream strips them because their release
+          # app downloads animation packs at runtime, and this fork has no such server. 170 MB of
+          # clips is the price of animations that work with the phone in aeroplane mode.
+          test -d App.app/public/exercise-media/clip
+          mkdir -p ../../../Payload
+          cp -R App.app ../../../Payload/
+          cd ../../..
+          echo "$GITHUB_SHA" > ci-commit.txt
+          zip -qry App-unsigned.ipa Payload ci-commit.txt
+          ls -lh App-unsigned.ipa
+          unzip -l App-unsigned.ipa | tail -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openGym-ipa
+          path: src/frontend/ios/App/build/App-unsigned.ipa
+          if-no-files-found: error
+          # 170 MB of animations: long enough to fetch it more than once, short enough not to hoard.
+          retention-days: 14
