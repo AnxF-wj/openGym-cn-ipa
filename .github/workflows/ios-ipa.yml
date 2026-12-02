@@ -38,7 +38,7 @@ jobs:
           npx vitest run
 
       - name: Build ipa
-        run: ./scripts/build-ipa.sh
+        run: bash ./scripts/build-ipa.sh
 
       - name: Inspect the archive
         run: |
