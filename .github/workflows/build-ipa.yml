@@ -149,6 +149,10 @@ jobs:
         working-directory: src/frontend/ios/App
         run: |
           set -o pipefail
+          # xcodebuild writes into build/, and the redirect below needs the directory to exist
+          # first: without this the step dies on "build/archive.log: No such file or directory"
+          # before Xcode is ever started.
+          mkdir -p build
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
