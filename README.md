@@ -4,6 +4,12 @@
 
 推代码 → GitHub 的 macOS 机器自动编译 → 在 Actions 页面下载 `openGym-ipa`，解开就是 `App-unsigned.ipa`。
 
+**现成的包**：[v1.4.5-cn.1](https://github.com/AnxF-wj/openGym-cn-ipa/releases/download/v1.4.5-cn.1/openGym-unsigned.ipa)（207 MB，iOS 15.5+ / arm64，未签名）
+
+```bash
+sha256  679ae4672d28818863d34d9eb1c50620c5f6cb2351188ebd82e4becdb980af54
+```
+
 ## 为什么不是 GitHub 的 Fork
 
 上游有 2.3 万个文件（其中 1.3 万个是动图素材，228 MB），完整 fork 一份既慢又难看清楚改了什么。所以这里**不是 fork**，而是一套构建配方：
@@ -41,6 +47,8 @@
 > 动图素材的授权只覆盖 openGym 本身（见上游 `catalogue/media/NOTICE.md`），不是 AGPL 的一部分。这里的做法是编译时从上游仓库取，不在本仓库里再存一份。
 
 ## 装到 iPhone（Windows，约 10 分钟）
+
+要求 **iOS 15.5 及以上**（iPhone 6s 及以后都够），arm64，iPhone / iPad 都能装。
 
 1. 装 USB 驱动：微软商店搜 **Apple Devices**（或官网 iTunes，别装商店版），装完连手机点「信任」
 2. 装 [Sideloadly](https://sideloadly.io)

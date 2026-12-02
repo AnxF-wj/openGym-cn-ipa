@@ -15,6 +15,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Editing the install notes should not cost a 20-minute macOS rebuild.
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
 
 env:
   UPSTREAM: DuarteSantos8/openGym
