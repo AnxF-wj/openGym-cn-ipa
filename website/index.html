@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>openGym — 免费、开源的健身与体重追踪器</title>
+<meta name="description" content="openGym 是一款免费、开源的健身与体重追踪器。下载 Android 应用或使用 Docker 自托管——无需账号，无需云端，无遥测。">
+<meta name="theme-color" content="#0c0e12">
+<meta property="og:title" content="openGym — 你的训练，你的重量，你的数据">
+<meta property="og:description" content="免费、开源的健身与体重追踪器。Android APK 或 Docker 自托管。无需账号，无需云端，无遥测。">
+<meta property="og:image" content="https://opengym.duarte-santos.ch/img/banner.png">
+<meta property="og:url" content="https://opengym.duarte-santos.ch/">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="icon" type="image/png" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"openGym",
+ "operatingSystem":"Android, Web","applicationCategory":"HealthApplication",
+ "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+ "license":"https://www.gnu.org/licenses/agpl-3.0.html",
+ "url":"https://opengym.duarte-santos.ch/",
+ "downloadUrl":"https://opengym.duarte-santos.ch/openGym.apk",
+ "author":{"@type":"Person","name":"Duarte Santos","url":"https://duarte-santos.ch"}}
+</script>
+</head>
+<body>
+
+<nav><div class="wrap nav-in">
+  <a class="brand" href="/">
+    <img src="icon-180.png" alt="" width="26" height="26" style="border-radius:6px">
+    openGym
+  </a>
+  <div class="nav-links">
+    <a href="#features" class="hide-s">功能</a>
+    <a href="#screens" class="hide-s">截图</a>
+    <a href="#demo" class="hide-s">演示</a>
+    <a href="docs.html">文档</a>
+    <a href="about.html" class="hide-s">关于</a>
+    <a href="https://github.com/DuarteSantos8/openGym" rel="noopener"><span data-gh="stars">GitHub</span></a>
+    <a class="cta" href="#download">下载</a>
+  </div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="logo">
+    <img src="icon-512.png" alt="openGym 图标" width="108" height="108" style="border-radius:26px">
+  </div>
+  <h1>openGym</h1>
+  <p class="tag">你的训练。你的重量。你的数据。</p>
+  <p class="sub">一款免费、开源的健身与体重追踪器。
+     无需订阅，无需注册账号，无遥测——永远如此。</p>
+  <div class="hero-btns">
+    <a class="btn" href="#download">获取 openGym</a>
+    <a class="btn ghost" href="#demo">试用在线演示</a>
+    <a class="btn ghost" href="https://github.com/DuarteSantos8/openGym" rel="noopener">GitHub <span class="ct" data-gh="stars">★</span></a>
+  </div>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <p class="kicker">训练日志所需的一切</p>
+  <h2>在健身房中打造，而非会议室</h2>
+  <p class="lead">每个功能的存在都是因为健身房里需要它——没有任何东西是为了向你推销。</p>
+  <div class="grid">
+    <div class="feat"><div class="ic">▶️</div><h3>引导式训练</h3><p>知道今天是星期几，开始今天的训练，预填你上次的重量，计时休息，检测个人纪录。</p></div>
+    <div class="feat"><div class="ic">🏋️</div><h3>1,324 个动作</h3><p>可搜索的动作库，带有动画演示，可按身体部位和你实际拥有的器械筛选——加上你的自定义动作。</p></div>
+    <div class="feat"><div class="ic">🗓️</div><h3>每周计划</h3><p>每个工作日一个训练日，任何一天都可以在生活需要时调整——不影响计划。</p></div>
+    <div class="feat"><div class="ic">⚖️</div><h3>体重与目标</h3><p>交互式图表带有你的目标线；每次变化都根据是否朝目标靠近来着色。</p></div>
+    <div class="feat"><div class="ic">💪</div><h3>肌肉图</h3><p>身体图按每个肌肉的训练量着色——以及哪些肌肉完全没有训练。</p></div>
+    <div class="feat"><div class="ic">🟩</div><h3>活动热力图</h3><p>GitHub 风格的训练时间年度视图。包含连续记录。</p></div>
+    <div class="feat"><div class="ic">📈</div><h3>按规则进阶</h3><p>线性、Greyskull LP、双重进阶或增加时间——每个训练日可选，每个动作可覆盖。训练开始时重量已经正确，每个目标都告诉你原因。</p></div>
+    <div class="feat"><div class="ic">⏱️</div><h3>计时组</h3><p>平板支撑、悬挂和搬运按时间记录，带有组本身的计时器。提前停止会记录你实际坚持的时间。</p></div>
+    <div class="feat"><div class="ic">🧮</div><h3>预估 1RM</h3><p>每个动作的预估最大重量，来自你最佳的有效组——并标明是哪一组。超过 12 次不估算。</p></div>
+    <div class="feat"><div class="ic">🔗</div><h3>超级组与有氧</h3><p>将动作配对连续完成，只休息一次，在重量 × 次数没有意义的地方记录时间 + 速度。</p></div>
+    <div class="feat"><div class="ic">📤</div><h3>分享计划</h3><p>将你的训练日作为小文件发送给别人——不含训练记录和体重数据——或打印为整洁的 PDF。导入时合并，永不覆盖。</p></div>
+    <div class="feat"><div class="ic">🎯</div><h3>每组强度</h3><p>用 RIR 或 RPE 评价一组——用你习惯的标度。可选，每组保留记录时的标度。</p></div>
+    <div class="feat"><div class="ic">☀️</div><h3>屏幕保持常亮</h3><p>组间无需解锁手机。训练运行时屏幕保持亮着，完成后立即关闭。</p></div>
+    <div class="feat"><div class="ic">📥</div><h3>带入你的历史</h3><p>从 FitNotes、Strong、Hevy 导入——包括它们记录的 RPE——或直接从 Apple 健康导出体重数据。</p></div>
+    <div class="feat"><div class="ic">🌍</div><h3>12 种语言</h3><p>完整 UI 翻译，10 种语言的动作说明，按需加载。</p></div>
+    <div class="feat"><div class="ic">🔑</div><h3>通行密钥，而非密码</h3><p>自托管档案使用 Face ID / 指纹登录。每个人的数据归自己所有。</p></div>
+    <div class="feat"><div class="ic">🎨</div><h3>精心设计，而非拼凑</h3><p>浅色与深色主题，8 种强调色，手绘图标集。在每部手机上看起来都一样。</p></div>
+    <div class="feat"><div class="ic">📦</div><h3>归你所有</h3><p>一键 JSON 导出和导入。你的训练日志是你拥有的文件，而不是某人云端中的一行。</p></div>
+  </div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <p class="kicker">截图</p>
+  <h2>五个界面，零杂乱</h2>
+  <div class="shots">
+    <figure><img src="img/home.png" alt="openGym 首页界面，包含每周概览和体重图表" loading="lazy" width="1170" height="2532"><figcaption>首页</figcaption></figure>
+    <figure><img src="img/workout.png" alt="引导式训练界面，包含组数、休息计时器和预填重量" loading="lazy" width="1170" height="2532"><figcaption>训练</figcaption></figure>
+    <figure><img src="img/stats.png" alt="统计界面，包含活动热力图和图表" loading="lazy" width="1170" height="2532"><figcaption>统计</figcaption></figure>
+    <figure><img src="img/plan.png" alt="每周计划界面，每个工作日有训练日" loading="lazy" width="1170" height="2532"><figcaption>计划</figcaption></figure>
+    <figure><img src="img/library.png" alt="动作库，包含搜索和筛选" loading="lazy" width="1170" height="2532"><figcaption>动作库</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="demo"><div class="wrap">
+  <p class="kicker">在线演示</p>
+  <h2>在这里试试</h2>
+  <p class="lead">这是真实的应用，带有种子示例数据，在你的浏览器中运行——
+     随便看看，开始一次训练，修改任何内容。</p>
+  <div class="demo-wrap">
+    <div class="phone"><iframe src="https://duartesantos8.github.io/openGym/" title="openGym 在线演示" loading="lazy"></iframe></div>
+  </div>
+  <p class="demo-note">演示数据仅保存在此浏览器标签页系列中，可在设置中重置。
+     想要全屏窗口？<a href="https://duartesantos8.github.io/openGym/" rel="noopener">全屏打开演示 →</a></p>
+</div></section>
+
+<section id="download"><div class="wrap">
+  <p class="kicker">获取 openGym</p>
+  <h2>一个应用，两种版本</h2>
+  <p class="lead">同一代码库，由你选择数据保存在哪里：完全在你的手机上，
+     或在你控制的服务器上。</p>
+  <div class="duo">
+    <div class="card hl">
+      <h3>📱 移动应用</h3>
+      <p class="for">适合所有人——安装即用。</p>
+      <ul>
+        <li>所有数据保存在手机上</li>
+        <li>无需账号，无需服务器，无需设置</li>
+        <li>原生训练日提醒</li>
+        <li>通过分享表备份</li>
+        <li class="no">不支持跨设备同步</li>
+      </ul>
+      <a class="btn" href="openGym.apk" download>下载 Android 版</a>
+      <p class="meta">v1.2.4 · 4.3 MB · Android 6.0+ · 签名 APK，侧载安装（浏览器会提示——Play 商店外的正常现象）</p>
+      <p class="meta"><b>iPhone？</b>Apple 不允许在 App Store 之外安装应用——请改用自托管版本作为主屏幕应用，或参见<a href="docs.html#iphone">文档</a>。</p>
+    </div>
+    <div class="card">
+      <h3>🖥️ 自托管</h3>
+      <p class="for">适合家庭实验室用户——以及他们的朋友和家人。</p>
+      <ul>
+        <li>跨所有设备同步</li>
+        <li>多人通行密钥档案</li>
+        <li>桌面端可读取你的数据</li>
+        <li>在 iPhone 和 Android 上作为主屏幕应用使用</li>
+        <li>一条 <code>docker compose up</code> 命令</li>
+      </ul>
+      <a class="btn ghost" href="docs.html#selfhost">自托管指南</a>
+      <p class="meta">AGPL-3.0 · amd64 + arm64 预构建镜像</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="story"><div class="wrap">
+  <div class="story">
+    <p class="kicker">为什么有 openGym</p>
+    <blockquote>openGym 最初是<strong>我为自己打造的一个小应用</strong>——我只是想记录我的训练和体重，而不需要一个订阅应用来占有我的训练数据。然后朋友们也想用，然后它就有了自己的生命。</blockquote>
+    <p class="who">— Duarte Santos · <a href="about.html">阅读完整故事 →</a></p>
+  </div>
+</div></section>
+
+<section id="opensource"><div class="wrap">
+  <p class="kicker">开源</p>
+  <h2>AGPL 许可，永远如此</h2>
+  <p class="lead">代码是公开的，许可证保持每个 fork 开放，没有商业版本在幕后等待。如果 openGym 对你有用，
+     GitHub 上的一个 ⭐ 能帮助更多人发现它。</p>
+  <div class="os">
+    <div class="stat"><b data-gh="stars-n">–</b><span>GitHub stars</span></div>
+    <div class="stat"><b data-gh="forks-n">–</b><span>forks</span></div>
+    <div class="stat"><b data-gh="issues-n">–</b><span>待解决的问题</span></div>
+    <div class="stat"><b>1,324</b><span>个动作</span></div>
+    <div class="stat"><b>12</b><span>种语言</span></div>
+  </div>
+  <div class="hero-btns" style="justify-content:flex-start;margin-top:24px">
+    <a class="btn ghost" href="https://github.com/DuarteSantos8/openGym" rel="noopener">openGym 在 GitHub</a>
+    <a class="btn ghost" href="https://github.com/DuarteSantos8/openGym/blob/main/CONTRIBUTING.md" rel="noopener">贡献指南</a>
+    <a class="btn ghost" href="https://github.com/DuarteSantos8/openGym/blob/main/CHANGELOG.md" rel="noopener">更新日志</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap foot">
+  <span>openGym · AGPL-3.0 · © 2026 <a href="https://duarte-santos.ch" rel="noopener">Duarte Santos</a></span>
+  <div class="links">
+    <a href="docs.html">文档</a>
+    <a href="about.html" class="hide-s">关于</a>
+    <a href="https://github.com/DuarteSantos8/openGym" rel="noopener">GitHub</a>
+    <a href="https://duartesantos8.github.io/openGym/" rel="noopener">在线演示</a>
+  </div>
+</div></footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>
