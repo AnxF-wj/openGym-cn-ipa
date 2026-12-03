@@ -4815,5 +4815,34 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .fuel-portion-k { font-size: var(--fs-footnote); color: var(--label-2); white-space: nowrap; }
 .fuel-portion-k b { font-size: 19px; color: var(--label); letter-spacing: -.02em; }
 
+/* The portion screen: grams are the thing being decided, so they get the weight of the screen —
+   big number between two buttons, chips for the portions people actually weigh. */
+.fuel-sheetback {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 0 10px;
+  font-size: var(--fs-footnote); color: var(--acc-ink); font-weight: 500;
+}
+.fuel-sheetback svg { width: 15px; height: 15px; }
+.fuel-hint { margin-top: 12px; font-size: var(--fs-caption); color: var(--label-3); }
+.fuel-gramrow { display: flex; align-items: stretch; gap: 10px; margin-top: 4px; }
+.fuel-grambtn {
+  flex: none; width: 48px; border-radius: var(--r); background: var(--surface-2);
+  color: var(--label); font-size: 24px; line-height: 1;
+}
+.fuel-grambtn:active { background: var(--acc-soft); color: var(--acc-ink); }
+.fuel-gramfield {
+  flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 3px;
+  padding: 10px 14px; border-radius: var(--r); background: var(--surface-2);
+}
+.fuel-gramfield > span { font-size: var(--fs-footnote); color: var(--label-2); }
+.fuel-graminput {
+  width: 5ch; text-align: end; font-size: 28px; font-weight: 600; letter-spacing: -.03em;
+  background: none; border: 0; color: var(--label); font-variant-numeric: tabular-nums;
+}
+.fuel-gramsum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
+.fuel-gramsum b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.fuel-gramsum > div { font-size: var(--fs-footnote); color: var(--label-2); }
+.fuel-food-tap { font: inherit; color: inherit; text-align: start; padding: 0; }
+.fuel-food-tap:active { color: var(--acc-ink); }
+
 /* the still/blank line under a meal is quieter than a label but still readable */
 .fuel .muted.small { color: var(--label-2); }

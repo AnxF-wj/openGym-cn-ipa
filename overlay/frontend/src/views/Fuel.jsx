@@ -225,9 +225,14 @@ function FoodRow({ food, iso }) {
     const day = ensureDay(s, iso)
     day.foods = day.foods.filter(x => x.id !== food.id)
   })
+  // The grams of a logged item are not a decision you get right the first time. Tapping the name
+  // reopens the portion screen with what was written, so a wrong 150 g is a fix, not a re-entry.
+  const edit = () => useUI.getState().openSheet(close => <EditSheet close={close} iso={iso} food={food} />)
   return (
     <div className="fuel-food">
-      <span className="fuel-food-n">{food.n}</span>
+      <button className="fuel-food-n fuel-food-tap" onClick={edit} aria-label={food.n + ' · ' + T('Change')}>
+        {food.n}
+      </button>
       <span className="fuel-food-g num muted small">{food.g ? food.g + 'g' : ''}</span>
       <span className="fuel-food-k num">{fmtNum(food.k)}</span>
       <button className="fuel-food-x" onClick={del} aria-label={T('Remove') + ' ' + food.n}><Icon name="xmark" /></button>
@@ -326,7 +331,7 @@ function ProfileSheet({ close }) {
   </>
 }
 
-function FoodSheet({ close, iso, meal }) {
+export function FoodSheet({ close, iso, meal }) {
   const [q, setQ] = useState('')
   const [pick, setPick] = useState(null)
   const [grams, setGrams] = useState('')
@@ -335,13 +340,16 @@ function FoodSheet({ close, iso, meal }) {
   const [kcal, setKcal] = useState('')
   const list = useMemo(() => searchFoods(q), [q])
 
-  const addFood = food => {
-    const g = Number(grams) > 0 ? Number(grams) : food.g
-    const k = Math.round(food.k * g / 100)
-    const p = Math.round(food.p * g / 100 * 10) / 10
+  const choose = food => { setPick(food); setGrams(String(food.g)) }
+  const addFood = () => {
+    const g = Number(grams) > 0 ? Number(grams) : pick.g
+    const k = Math.round(pick.k * g / 100)
+    const p = Math.round(pick.p * g / 100 * 10) / 10
     useStore.getState().update(s => {
       const day = ensureDay(s, iso)
-      day.foods = [...day.foods, { id: uid(), n: food.n, k, p, g, meal, c: food.c }]
+      // k100/p100 keep the per-100 g rates beside the portion: editing the grams later rescales
+      // from them instead of from a rounded calorie total.
+      day.foods = [...day.foods, { id: uid(), n: pick.n, k, p, g, meal, c: pick.c, k100: pick.k, p100: pick.p }]
     })
     close()
   }
@@ -371,31 +379,97 @@ function FoodSheet({ close, iso, meal }) {
     </>
   }
 
+  // Picking a food opens the portion screen rather than unfolding a field under a list of ninety:
+  // on a phone the field below the fold was never seen, and the food went in at its default weight.
+  if (pick) {
+    return <>
+      <button className="fuel-sheetback" onClick={() => setPick(null)}>
+        <Icon name="chevronLeft" />{T('Pick another')}
+      </button>
+      <h3>{pick.n}</h3>
+      <PortionEditor food={pick} grams={grams} setGrams={setGrams} />
+      <div style={{ marginTop: 18 }}>
+        <Button variant="primary" onClick={addFood}>{T('Add')} · {T(meal)}</Button>
+      </div>
+    </>
+  }
+
   return <>
     <h3>{T('Add food')} · {T(meal)}</h3>
     <TextField className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={T('Search food')} aria-label={T('Search food')} />
+    <div className="fuel-hint">{T('Tap a food, then set the grams')}</div>
     <div className="fuel-foodlist">
       {list.length === 0 && <div className="small muted" style={{ padding: '14px 2px' }}>{T('Nothing matched — add it by hand.')}</div>}
       {list.map(f => (
-        <button key={f.n + f.c} className={'fuel-pick' + (pick?.n === f.n ? ' on' : '')} onClick={() => { setPick(f); setGrams(String(f.g)) }}>
+        <button key={f.n + f.c} className="fuel-pick" onClick={() => choose(f)}>
           <span>{f.n}</span>
           <span className="num muted small">{f.k} / 100g</span>
         </button>
       ))}
     </div>
-    {pick && (
-      <div className="fuel-portion">
-        <label>{T('Portion (g)')}
-          <NumberField className="input" value={grams} onChange={setGrams} aria-label={T('Portion (g)')} />
-        </label>
-        <div className="fuel-portion-k">
-          <b className="num">{fmtNum(Math.round(pick.k * (Number(grams) || 0) / 100))}</b> {T('kcal')}
-        </div>
-        <Button variant="primary" onClick={() => addFood(pick)}>{T('Add')}</Button>
-      </div>
-    )}
     <div style={{ marginTop: 14 }}>
       <Button onClick={() => setOwn(true)}>{T('Own entry')}</Button>
+    </div>
+  </>
+}
+
+// The grams of one food, with the calories and protein following each keystroke. Shared by the
+// "add" screen and the "edit a logged item" sheet so both behave the same way.
+function PortionEditor({ food, grams, setGrams }) {
+  const g = Math.max(0, Number(grams) || 0)
+  const kcal = Math.round(food.k * g / 100)
+  const protein = Math.round(food.p * g / 100 * 10) / 10
+  const bump = n => setGrams(String(Math.max(0, Math.min(2000, g + n))))
+  return <>
+    <div className="fuel-gramrow">
+      <button className="fuel-grambtn" onClick={() => bump(-10)} aria-label={T('10 g less')}>−</button>
+      <div className="fuel-gramfield">
+        <NumberField className="fuel-graminput" value={grams} onChange={setGrams} aria-label={T('Portion (g)')} />
+        <span>g</span>
+      </div>
+      <button className="fuel-grambtn" onClick={() => bump(10)} aria-label={T('10 g more')}>+</button>
+    </div>
+    <div className="fuel-chips">
+      {[50, 100, 150, 200, 300].map(n => (
+        <button key={n} className={'fuel-chip' + (g === n ? ' on' : '')} onClick={() => setGrams(String(n))}>{n} g</button>
+      ))}
+    </div>
+    <div className="fuel-gramsum">
+      <div><b className="num">{fmtNum(kcal)}</b> {T('kcal')}</div>
+      <div><b className="num">{fmtNum(protein, 1)}</b> g {T('Protein')}</div>
+      <div className="muted small">{food.k} {T('kcal')} / 100 g</div>
+    </div>
+  </>
+}
+
+// Editing what is already in a meal. The per-100 g rates ride along with the entry (k100/p100);
+// entries written before that existed fall back to the rates implied by their own total.
+export function EditSheet({ close, iso, food }) {
+  const [grams, setGrams] = useState(String(food.g || ''))
+  const per100 = food.k100 > 0 && food.p100 != null
+    ? { k: food.k100, p: food.p100 }
+    : { k: food.g > 0 ? food.k / food.g * 100 : 0, p: food.g > 0 ? food.p / food.g * 100 : 0 }
+  const save = () => {
+    const g = Number(grams)
+    if (!(g > 0)) return
+    useStore.getState().update(s => {
+      const day = ensureDay(s, iso)
+      const row = day.foods.find(x => x.id === food.id)
+      if (!row) return
+      row.g = g
+      row.k = Math.round(per100.k * g / 100)
+      row.p = Math.round(per100.p * g / 100 * 10) / 10
+      row.k100 = per100.k
+      row.p100 = per100.p
+    })
+    close()
+  }
+  return <>
+    <h3>{food.n}</h3>
+    <PortionEditor food={per100} grams={grams} setGrams={setGrams} />
+    <div className="row" style={{ gap: 10, marginTop: 18 }}>
+      <Button onClick={close}>{T('Cancel')}</Button>
+      <Button variant="primary" onClick={save}>{T('Save')}</Button>
     </div>
   </>
 }

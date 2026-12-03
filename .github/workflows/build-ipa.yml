@@ -91,6 +91,16 @@ jobs:
           done
           exit 1
 
+      - name: Retime the exercise animations
+        run: |
+          set -euo pipefail
+          # Upstream's clips hold three of their twelve frames for a full second each: a 1.2 s
+          # loop stretches to 3 s and reads as a freeze-frame slideshow. Rewriting the timing
+          # tables fixes it without re-encoding, and the check re-reads every file afterwards so a
+          # build cannot ship the stutter this step exists to remove.
+          node scripts/catalogue/retime-clips.mjs frontend/ios/App/App/public/exercise-media/clip
+          node scripts/catalogue/retime-clips.mjs frontend/ios/App/App/public/exercise-media/clip --check
+
       - name: Package check before Xcode
         working-directory: src/frontend
         run: |

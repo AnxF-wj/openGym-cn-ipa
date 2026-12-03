@@ -3,19 +3,22 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
-import Fuel from './Fuel.jsx'
+import Fuel, { FoodSheet, EditSheet } from './Fuel.jsx'
 import {
   bmr, baseBurn, budgetOf, eatenOf, proteinOf, proteinTarget, deficitOf, trainedKcal,
   intakeFloor, trendKgPerWeek, projection, buildAdvice, hasProfile, weightKg, FUEL_DEF,
 } from '../lib/fuel.js'
 import { searchFoods, FOODS } from '../lib/fuel-foods.js'
+import { todayISO } from '../lib/format.js'
 import { fuelText } from '../lib/fuel-text.js'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
 
-const DAY = '2026-12-02'
-const at = (h, m = 0) => new Date(2026, 11, 2, h, m).getTime()
+// The screen always draws today, so the fixture has to be today as well: a hard-coded date made
+// the whole suite go red the morning after it was written.
+const DAY = todayISO()
+const at = (h, m = 0) => { const d = new Date(DAY + 'T00:00:00'); d.setHours(h, m, 0, 0); return d.getTime() }
 
 // A profile with a real weigh-in, one finished session and a breakfast in it.
 const profile = {
@@ -207,5 +210,81 @@ describe('the calories screen', () => {
   it('never leaves a number as NaN', () => {
     mount({ ...profile, bodyweight: [], workouts: [] })
     expect(text()).not.toMatch(/NaN|undefined/)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------
+// The portion screen. It used to be a field under the ninety-food list, which on a phone was
+// below the fold: the food went in at its default weight because nobody ever saw the field.
+const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+const button = (label, within = host) =>
+  [...within.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(label))
+
+describe('the portion screen', () => {
+  const close = vi.fn()
+  const open = () => {
+    useStore.setState({ S: profile, user: null })
+    act(() => root.render(<FoodSheet close={close} iso={DAY} meal="Lunch" />))
+  }
+  beforeEach(() => close.mockClear())
+
+  it('replaces the list with the grams as soon as a food is picked', () => {
+    open()
+    expect(host.querySelectorAll('.fuel-pick').length).toBeGreaterThan(10)
+    click(button('紫薯'))
+    expect(host.querySelectorAll('.fuel-pick').length).toBe(0)
+    // 紫薯 is 82 kcal per 100 g and the tap lands on 150 g, so the first screen already says 123
+    expect(host.querySelector('.fuel-graminput').value).toBe('150')
+    expect(host.querySelector('.fuel-gramsum').textContent).toContain('123')
+  })
+
+  it('reads the grams back out of the field, not the food default', () => {
+    open()
+    click(button('紫薯'))
+    click(button('200 g'))
+    expect(host.querySelector('.fuel-graminput').value).toBe('200')
+    expect(host.querySelector('.fuel-gramsum').textContent).toContain('164')
+    click(button('Add'))
+    const logged = useStore.getState().S.fuel.days[DAY].foods.at(-1)
+    expect(logged).toMatchObject({ n: '紫薯', g: 200, k: 164, meal: 'Lunch' })
+    expect(close).toHaveBeenCalled()
+  })
+
+  it('steps the grams in tens', () => {
+    open()
+    click(button('紫薯'))
+    click(host.querySelector('[aria-label="10 g more"]'))
+    expect(host.querySelector('.fuel-graminput').value).toBe('160')
+    click(host.querySelector('[aria-label="10 g less"]'))
+    click(host.querySelector('[aria-label="10 g less"]'))
+    expect(host.querySelector('.fuel-graminput').value).toBe('140')
+  })
+
+  it('goes back to the list without logging anything', () => {
+    open()
+    click(button('紫薯'))
+    click(button('Pick another'))
+    expect(host.querySelectorAll('.fuel-pick').length).toBeGreaterThan(10)
+    expect(useStore.getState().S.fuel.days[DAY].foods).toHaveLength(1)
+  })
+})
+
+describe('editing what is already logged', () => {
+  it('rescales from the per-100 g rates, not from the rounded total', () => {
+    const seeded = {
+      ...profile,
+      fuel: {
+        ...profile.fuel,
+        days: { [DAY]: { foods: [{ id: 'e1', n: '紫薯', k: 123, p: 2.4, g: 150, meal: 'Breakfast', k100: 82, p100: 1.6 }], water: 0 } },
+      },
+    }
+    useStore.setState({ S: seeded, user: null })
+    const close = vi.fn()
+    act(() => root.render(<EditSheet close={close} iso={DAY} food={seeded.fuel.days[DAY].foods[0]} />))
+    click(button('100 g'))
+    click(button('Save'))
+    const row = useStore.getState().S.fuel.days[DAY].foods.find(f => f.id === 'e1')
+    expect(row).toMatchObject({ g: 100, k: 82, p: 1.6, k100: 82 })
+    expect(close).toHaveBeenCalled()
   })
 })
