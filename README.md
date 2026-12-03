@@ -4,10 +4,10 @@
 
 推代码 → GitHub 的 macOS 机器自动编译 → 在 Actions 页面下载 `openGym-ipa`，解开就是 `App-unsigned.ipa`。
 
-**现成的包**：[v1.4.5-cn.2](https://github.com/AnxF-wj/openGym-cn-ipa/releases/download/v1.4.5-cn.2/openGym-unsigned.ipa)（199 MB，iOS 15.5+ / arm64，未签名）
+**现成的包**：[v1.4.5-cn.3](https://github.com/AnxF-wj/openGym-cn-ipa/releases/download/v1.4.5-cn.3/openGym-unsigned.ipa)（207 MB，iOS 15.5+ / arm64，未签名）
 
 ```bash
-sha256  e70e40ac5e9b03722bcd1e6c4ee75e494c4c3f6279eac3c6d5be035f69c7e751
+sha256  90f3639b7b22e9eb0b7a9618b5c60f8af69d95835b20490097ff34077a382b48
 ```
 
 ## 为什么不是 GitHub 的 Fork
@@ -31,6 +31,7 @@ sha256  e70e40ac5e9b03722bcd1e6c4ee75e494c4c3f6279eac3c6d5be035f69c7e751
 - 消耗 = 基础代谢 × 活动系数 + **当天真实训练消耗**（`lib/active-energy.js` 按训练的起止时间和当天体重算，练完就进预算）
 - 缺口 = 总消耗 − 今天吃的。预算有下限（基础代谢 85%，男 1500 / 女 1200 千卡），不会给出饿肚子的目标
 - 内置 90 种中式食物（含外卖、奶茶），按 100g 记，蛋白质同步追踪（目标 1.4g/kg）
+- **份量可自己填**：点一下食物就进克数页，不是把输入框埋在 90 条列表底下。数字可手输，`−/+` 每次 10g，另有 50/100/150/200/300 快捷档，填的时候实时显示这份的热量和蛋白；已记录的食物点一下也能改克数，按每 100g 的单价重算（不是拿四舍五入过的总数再算，否则越改越偏）
 - 首页多一张「热量」卡，点进去是完整页面：缺口大数字、预算环形、消耗构成、三餐分组、减重进度、按当天数字生成的具体建议
 
 **3. 动图**（`components/Media.jsx` + `index.css`）
