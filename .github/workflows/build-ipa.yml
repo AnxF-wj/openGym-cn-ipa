@@ -92,6 +92,7 @@ jobs:
           exit 1
 
       - name: Retime the exercise animations
+        working-directory: src
         run: |
           set -euo pipefail
           # Upstream's clips hold three of their twelve frames for a full second each: a 1.2 s
