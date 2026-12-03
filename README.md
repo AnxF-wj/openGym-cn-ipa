@@ -4,10 +4,10 @@
 
 推代码 → GitHub 的 macOS 机器自动编译 → 在 Actions 页面下载 `openGym-ipa`，解开就是 `App-unsigned.ipa`。
 
-**现成的包**：[v1.4.5-cn.1](https://github.com/AnxF-wj/openGym-cn-ipa/releases/download/v1.4.5-cn.1/openGym-unsigned.ipa)（207 MB，iOS 15.5+ / arm64，未签名）
+**现成的包**：[v1.4.5-cn.2](https://github.com/AnxF-wj/openGym-cn-ipa/releases/download/v1.4.5-cn.2/openGym-unsigned.ipa)（199 MB，iOS 15.5+ / arm64，未签名）
 
 ```bash
-sha256  679ae4672d28818863d34d9eb1c50620c5f6cb2351188ebd82e4becdb980af54
+sha256  e70e40ac5e9b03722bcd1e6c4ee75e494c4c3f6279eac3c6d5be035f69c7e751
 ```
 
 ## 为什么不是 GitHub 的 Fork
@@ -15,7 +15,7 @@ sha256  679ae4672d28818863d34d9eb1c50620c5f6cb2351188ebd82e4becdb980af54
 上游有 2.3 万个文件（其中 1.3 万个是动图素材，228 MB），完整 fork 一份既慢又难看清楚改了什么。所以这里**不是 fork**，而是一套构建配方：
 
 - 编译时按固定提交（`e4a68a9`）下载上游源码（含全部动图素材）
-- 把 `overlay/` 里的 14 个文件盖上去
+- 把 `overlay/` 里的 15 个文件盖上去
 - 再编译
 
 好处是补丁一目了然——打开 `overlay/` 就是全部的改动，不用在几万个文件里找。想改上游版本，改 `.github/workflows/build-ipa.yml` 里的 `UPSTREAM_SHA`，重跑即可；overlay 覆盖的是整份文件，上游改动大了会编译报错，这时候对着报错补一下就行，不会悄悄编出个四不像。
@@ -33,8 +33,14 @@ sha256  679ae4672d28818863d34d9eb1c50620c5f6cb2351188ebd82e4becdb980af54
 - 内置 90 种中式食物（含外卖、奶茶），按 100g 记，蛋白质同步追踪（目标 1.4g/kg）
 - 首页多一张「热量」卡，点进去是完整页面：缺口大数字、预算环形、消耗构成、三餐分组、减重进度、按当天数字生成的具体建议
 
-**3. 动图**（`components/Media.jsx` + `index.css`）
-原来 `<img src="动图">` 直接顶在白底上，1–3MB 的 GIF 解码完成前就是一块白。现在静帧先铺底，动图解码后淡入，切动作时不闪白。上游已有的缓存、离屏暂停、失败降级都保留。
+**3. 动图**（`components/Media.jsx` + `index.css` + `scripts/catalogue/interpolate-clips.mjs`）
+
+两个问题，一个在播放器这边，一个在文件里：
+
+- 原来 `<img src="动图">` 直接顶在白底上，1–3MB 的 GIF 解码完成前就是一块白。现在静帧先铺底，动图解码后淡入，切动作时不闪白。
+- 上游的动图是 **12 帧、总长 1.2 秒**的动作，但时间表被 GIF 转码写坏了：9 帧各 100ms，另外 3 帧各 **1000ms**，于是 1.2 秒的动作被拉成 3 秒，中间一顿一顿。裁切时间表治不了——这些文件带 B 帧合成偏移（`ctts` 最大 1.4 秒），只改时长会让一半帧解不出来（实测 12 帧只出 6 帧）。所以改成**重编码**：丢掉原始时间戳、把帧铺在匀速网格上、插值到 **48fps**。
+
+代价是负的：上游的编码很松，四倍帧数在 CRF 18 下反而更小（实测 40 个样本 0.96 倍，全量 172MB → **151MB**，整包 207MB → **199MB**）。6554 个文件在 4 个进程上跑 12 分钟；另外 37 个是**单帧静态图**，没有动画可插，原样保留，所以最后是 6517 个 48fps + 37 个静态。
 
 ## 自己重新编译
 
