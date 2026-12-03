@@ -1,20 +1,24 @@
 #!/usr/bin/env node
-// The exercise clips carry a broken sample timeline. Each one is twelve frames, and the timings
-// came out of a GIF conversion with nine of them at 100 ms and three at a full second: a 1.2 s loop
-// plays as 3 s, with the figure frozen for a second at a time. That reads as "the animations are
-// choppy", and no player-side setting fixes it, because the durations are in the file.
+// The exercise clips carry a broken sample timeline. Most of them are twelve frames, and the
+// timings came out of a GIF conversion with nine of them at 100 ms and three at a full second: a
+// 1.2 s loop plays as 3 s, with the figure frozen for a second at a time. That reads as "the
+// animations are choppy", and no player-side setting fixes it, because the durations are in the file.
 //
 // This rewrites the timing tables in place — same frames, same box sizes, no byte offsets move:
 //
 //   node scripts/catalogue/retime-clips.mjs <clip dir>            rewrite
-//   node scripts/catalogue/retime-clips.mjs <clip dir> --check    report only, exit 1 if any is off
+//   node scripts/catalogue/retime-clips.mjs <clip dir> --check    report only, exit 1 if unfixed
 //
-// What changes per file:
-//   stts  every entry gets the same delta (100 ms at the clips' 10240 timescale)
+// What changes per rewritten file:
+//   stts  every entry gets the clip's own step (0.1 s, or 0.082 s for the 18688 timescale files)
 //   mdhd  duration = frames × delta
 //   mvhd  the same span, in the movie's timescale
 //   tkhd  0 stays 0 ("derive it"); a real value is rescaled
 //   elst  the GIF's initial hold is dropped, so playback starts on the first frame
+//
+// Only clips that carry that signature are touched: most frames on a short step, the rest held for
+// 0.4 s or more. Classification is by the timings themselves, so a clip built on long frames, or one
+// with a single frame length, is left exactly as it is.
 //
 // A clip that is already uniform is left alone, so running this twice is a no-op.
 //
@@ -27,8 +31,6 @@ import path from 'node:path'
 const args = process.argv.slice(2)
 const dir = args.find(a => !a.startsWith('--')) || 'catalogue/media/clip'
 const CHECK = args.includes('--check')
-const fpsArg = Number(args.find(a => a.startsWith('--fps='))?.slice(6))
-const TARGET_FPS = fpsArg > 0 ? fpsArg : 10
 
 const u32 = (b, o) => b.readUInt32BE(o)
 const u64 = (b, o) => Number(b.readBigUInt64BE(o))
@@ -49,38 +51,55 @@ function writeDur(buf, box, value) {
   else buf.writeBigUInt64BE(BigInt(value), box.durAt)
 }
 
-// Reads the timeline without touching a byte: everything below is decided from this.
+// Reads the timeline without touching a byte, and says which of the three kinds this clip is.
+//   uniform  one delta for every frame — either untouched upstream or already fixed by this script
+//   holds    0.1 s steps mixed with 1.0 s holds — the broken GIF conversion, this is the target
+//   other    anything else (5450.mp4's deliberate rhythm) — leave it alone
 function audit(buf) {
   const mdhd = mediaBox(buf, 'mdhd')
   const mvhd = mediaBox(buf, 'mvhd')
   const stts = boxOf(buf, 'stts')
-  if (!mdhd || !mvhd || stts < 0) return { error: 'no timing box' }
+  if (!mdhd || !mvhd || stts < 0) return { kind: 'error', why: 'no timing box' }
 
   // stts: size, type, version+flags, entry_count, then entries of (count, delta).
   const entries = u32(buf, stts + 12)
-  if (entries === 0 || entries > 64) return { error: `odd stts (${entries} entries)` }
+  const boxSize = u32(buf, stts)
+  if (entries === 0 || boxSize !== 16 + entries * 8) {
+    return { kind: 'error', why: `bad stts (${entries} entries, ${boxSize} bytes)` }
+  }
 
-  // The clips' timescales are not all 10240, so the per-frame delta has to be the rounded value —
-  // comparing against the exact quotient makes a clip look "not uniform" every run.
-  const delta = Math.round(mdhd.ts / TARGET_FPS)
-  if (!delta) return { error: 'timescale too small' }
-
+  // Deltas are relative to each clip's own timescale, and there are two families: 10240 (0.1 s a
+  // frame) and 18688 (0.082 s — 12 fps). So the step is whatever that clip uses for most frames,
+  // and the rewrite keeps it: the freezes go, the frame rate the animation was cut at stays.
   let frames = 0
-  let uniform = true
+  const byDelta = new Map()
   for (let i = 0; i < entries; i++) {
     const o = stts + 16 + i * 8
-    frames += u32(buf, o)
-    if (u32(buf, o + 4) !== delta) uniform = false
+    const count = u32(buf, o)
+    frames += count
+    const d = u32(buf, o + 4)
+    byDelta.set(d, (byDelta.get(d) || 0) + count)
   }
-  if (!frames) return { error: 'no frames' }
-  return { mdhd, mvhd, stts, entries, delta, frames, uniform }
+  if (!frames) return { kind: 'error', why: 'no frames' }
+
+  const distinct = [...byDelta.keys()]
+  const [step, stepFrames] = [...byDelta.entries()].sort((a, b) => b[1] - a[1])[0]
+  // The broken family: most frames on a short step, the rest held for 0.4 s or more. A clip whose
+  // frames are all one length already plays evenly, and a step longer than 0.2 s is a slideshow
+  // somebody built on purpose — neither is ours to touch.
+  const holds = distinct.some(d => d !== step && d >= mdhd.ts * 0.4)
+  const kind = distinct.length === 1
+    ? 'uniform'
+    : (step <= mdhd.ts * 0.2 && stepFrames / frames >= 0.5 && holds) ? 'holds' : 'other'
+
+  return { kind, mdhd, mvhd, stts, entries, frames, delta: step, deltas: distinct }
 }
 
 function retime(buf) {
   const a = audit(buf)
-  if (a.error) return { ok: false, why: a.error }
-  if (a.uniform) return { ok: false, why: 'already uniform', skip: true }
-  const { mdhd, mvhd, stts, entries, delta, frames } = a
+  if (a.kind === 'error') return { ok: false, why: a.why }
+  if (a.kind !== 'holds') return { ok: false, skip: true, why: a.kind }
+  const { mdhd, mvhd, stts, entries, frames, delta } = a
 
   for (let i = 0; i < entries; i++) buf.writeUInt32BE(delta, stts + 16 + i * 8 + 4)
 
@@ -118,37 +137,41 @@ function retime(buf) {
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.mp4'))
 if (!files.length) { console.error(`no clips in ${dir}`); process.exit(1) }
 
-let changed = 0, fine = 0
+const tally = { changed: 0, uniform: 0, other: 0 }
 const problems = []
+const unusual = []
 for (const f of files) {
   const p = path.join(dir, f)
   const buf = fs.readFileSync(p)
   if (CHECK) {
     const a = audit(buf)
-    if (a.error) problems.push(`${f}: ${a.error}`)
-    else if (!a.uniform) problems.push(`${f}: ${a.frames} frames, uneven timeline`)
-    else fine++
+    if (a.kind === 'error') problems.push(`${f}: ${a.why}`)
+    else if (a.kind === 'holds') problems.push(`${f}: ${a.frames} frames, 1 s holds still in the file`)
+    else tally[a.kind]++
     continue
   }
   const r = retime(buf)
-  if (r.ok) { fs.writeFileSync(p, buf); changed++ }
-  else if (r.skip) fine++
+  if (r.ok) { fs.writeFileSync(p, buf); tally.changed++ }
+  else if (r.skip && r.why === 'other') { tally.other++; unusual.push(f) }
+  else if (r.skip) tally.uniform++
   else problems.push(`${f}: ${r.why}`)
 }
 
 if (CHECK) {
-  console.log(`retime check: ${fine} of ${files.length} clips run at ${TARGET_FPS} fps`)
+  console.log(`retime check: ${tally.uniform} of ${files.length} clips play at a constant frame rate`)
+  if (tally.other) console.log(`  ${tally.other} clip(s) left alone: their own rhythm is deliberate`)
   if (problems.length) {
     for (const p of problems.slice(0, 5)) console.log('  ' + p)
-    // Every clip should be uniform here. One that is not plays at a crawl on the phone, so this
-    // fails the build rather than shipping the stutter the fix was meant to remove.
+    // Every clip carrying the broken signature should be gone by now. One that is not plays at a
+    // crawl on the phone, so this fails the build rather than shipping the stutter.
     console.error(`::error::${problems.length} clips still carry the uneven timeline`)
     process.exit(1)
   }
   process.exit(0)
 }
 
-console.log(`retime: ${changed} clips set to ${TARGET_FPS} fps, ${fine} already uniform`)
+console.log(`retime: ${tally.changed} clips made even, ${tally.uniform} already even, ${tally.other} left alone`)
+if (unusual.length) console.log('  left alone: ' + unusual.slice(0, 5).join(', '))
 if (problems.length) {
   for (const p of problems.slice(0, 5)) console.log('  ' + p)
   // A clip the script cannot read is one that will still look broken; say so, but do not fail the
