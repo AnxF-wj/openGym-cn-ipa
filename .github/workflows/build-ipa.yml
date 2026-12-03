@@ -29,7 +29,8 @@ env:
 jobs:
   ipa:
     runs-on: macos-26
-    timeout-minutes: 90
+    # 6 554 clips go through minterpolate before Xcode even starts; 90 minutes ran out.
+    timeout-minutes: 150
 
     steps:
       - uses: actions/checkout@v4
@@ -91,16 +92,19 @@ jobs:
           done
           exit 1
 
-      - name: Retime the exercise animations
+      - name: Interpolate the exercise animations
         working-directory: src
+        env:
+          JOBS: 4
         run: |
           set -euo pipefail
-          # Upstream's clips hold three of their twelve frames for a full second each: a 1.2 s
-          # loop stretches to 3 s and reads as a freeze-frame slideshow. Rewriting the timing
-          # tables fixes it without re-encoding, and the check re-reads every file afterwards so a
-          # build cannot ship the stutter this step exists to remove.
-          node scripts/catalogue/retime-clips.mjs frontend/ios/App/App/public/exercise-media/clip
-          node scripts/catalogue/retime-clips.mjs frontend/ios/App/App/public/exercise-media/clip --check
+          # Twelve frames across a whole rep is a flip-book, and upstream writes three of them with
+          # a one-second hold so a 1.2 s loop stretches to 3 s. Re-encoding onto a constant grid at
+          # 48 fps fixes both, and because upstream's encodes are loose it comes out no bigger.
+          command -v ffmpeg >/dev/null || brew install ffmpeg
+          ffmpeg -version | head -1
+          node scripts/catalogue/interpolate-clips.mjs frontend/ios/App/App/public/exercise-media/clip
+          node scripts/catalogue/interpolate-clips.mjs frontend/ios/App/App/public/exercise-media/clip --check
 
       - name: Package check before Xcode
         working-directory: src/frontend
